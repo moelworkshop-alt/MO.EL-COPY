@@ -13,8 +13,8 @@ function Install-Verb([string]$keyPath, [string]$label, [string]$arguments) {
 }
 
 # Select files or folders, then choose the destination inside MO.EL COPY.
-Install-Verb 'HKCU:\Software\Classes\*\shell\MOELCopyQueue' 'افزودن به صف MO.EL COPY' '"%*"'
-Install-Verb 'HKCU:\Software\Classes\Directory\shell\MOELCopyQueue' 'افزودن به صف MO.EL COPY' '"%*"'
+Install-Verb 'HKCU:\Software\Classes\*\shell\MOELCopyQueue' 'افزودن به صف MO.EL COPY' '%*'
+Install-Verb 'HKCU:\Software\Classes\Directory\shell\MOELCopyQueue' 'افزودن به صف MO.EL COPY' '%*'
 
 # Copy the current Explorer clipboard contents directly into the folder under the pointer.
 Install-Verb 'HKCU:\Software\Classes\Directory\shell\MOELCopyPasteHere' 'Paste here with MO.EL COPY' '--paste-here "%V"'
