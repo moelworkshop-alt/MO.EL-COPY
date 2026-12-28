@@ -10,6 +10,8 @@ namespace MOEL.Copy;
 public partial class MainWindow : Window
 {
     public static string[] InitialSources { get; set; } = [];
+    public static string? InitialDestination { get; set; }
+    public static string? StartupMessage { get; set; }
     private readonly ObservableCollection<QueueItem> items = [];
     private string? destination;
     private bool running;
@@ -19,8 +21,20 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         QueueList.ItemsSource = items;
+        destination = InitialDestination;
+        if (!string.IsNullOrWhiteSpace(destination))
+            DestinationText.Text = "مقصد: " + destination;
+
         foreach (var path in InitialSources) AddPath(path);
-        if (items.Count > 0) Loaded += (_, _) => ChooseDestination_Click(this, new RoutedEventArgs());
+
+        if (!string.IsNullOrWhiteSpace(StartupMessage))
+            StatusText.Text = StartupMessage;
+        else if (items.Count == 0 && !string.IsNullOrWhiteSpace(InitialDestination))
+            StatusText.Text = "کلیپ‌بورد فایل معتبری برای کپی ندارد.";
+        else if (items.Count > 0 && string.IsNullOrWhiteSpace(destination))
+            Loaded += (_, _) => ChooseDestination_Click(this, new RoutedEventArgs());
+        else if (items.Count > 0)
+            StatusText.Text = "موارد کلیپ‌بورد به صف اضافه شدند؛ برای شروع انتقال کلیک کنید.";
     }
 
     private void AddPath(string path)
@@ -149,7 +163,8 @@ public partial class MainWindow : Window
                 try
                 {
                     var currentControl = activeControl;
-                    await Task.Run(() => CopyEngine.Copy(item.Source, destination!, p =>
+                    var currentDestination = destination!;
+                    await Task.Run(() => CopyEngine.Copy(item.Source, currentDestination, p =>
                     {
                         Dispatcher.BeginInvoke(new Action(() =>
                         {
@@ -175,9 +190,6 @@ public partial class MainWindow : Window
                     item.Status = "خطا: " + ex.Message;
                 }
             }
-
-            foreach (var pending in items.Where(x => x.Status == "در انتظار"))
-                pending.Status = activeControl.IsCanceled ? "لغو شد" : "در انتظار";
 
             if (!activeControl.IsCanceled)
                 StatusText.Text = "انتقال صف به پایان رسید.";
