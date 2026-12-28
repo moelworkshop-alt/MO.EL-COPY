@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>MO.EL COPY</AssemblyName><RootNamespace>MOEL.Copy</RootNamespace><Version>0.7.0</Version><ApplicationManifest>app.manifest</ApplicationManifest>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>MO.EL COPY</AssemblyName><RootNamespace>MOEL.Copy</RootNamespace><Version>0.8.0</Version><ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 </Project>
