@@ -14,24 +14,24 @@ public partial class App : System.Windows.Application
         if (pasteIndex >= 0)
         {
             if (pasteIndex + 1 < args.Length && Directory.Exists(args[pasteIndex + 1]))
-                MainWindow.InitialDestination = args[pasteIndex + 1];
+                MOEL.Copy.MainWindow.InitialDestination = args[pasteIndex + 1];
 
             try
             {
-                var clipboardFiles = Clipboard.GetFileDropList();
-                MainWindow.InitialSources = clipboardFiles.Cast<string>()
+                var clipboardFiles = System.Windows.Clipboard.GetFileDropList();
+                MOEL.Copy.MainWindow.InitialSources = clipboardFiles.Cast<string>()
                     .Where(path => File.Exists(path) || Directory.Exists(path))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
             }
             catch (Exception ex)
             {
-                MainWindow.StartupMessage = "خواندن کلیپ‌بورد ممکن نشد: " + ex.Message;
+                MOEL.Copy.MainWindow.StartupMessage = "خواندن کلیپ‌بورد ممکن نشد: " + ex.Message;
             }
         }
         else
         {
-            MainWindow.InitialSources = args
+            MOEL.Copy.MainWindow.InitialSources = args
                 .Where(path => File.Exists(path) || Directory.Exists(path))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
