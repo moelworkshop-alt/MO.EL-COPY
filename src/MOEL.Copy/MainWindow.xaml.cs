@@ -36,15 +36,24 @@ public partial class MainWindow : Window
   if(running)return; if(items.Count==0){StatusText.Text="ابتدا فایل یا پوشه اضافه کنید.";return;}
   if(string.IsNullOrWhiteSpace(destination)){ChooseDestination_Click(sender,e);if(string.IsNullOrWhiteSpace(destination))return;}
   running=true;
-  try { foreach(var item in items) { item.Status="در حال انتقال"; try { await Task.Run(()=>CopyEngine.Copy(item.Source,destination!,p=>Dispatcher.Invoke(()=>item.ProgressText=$"{p}%"))); item.Status="کامل شد";item.ProgressText="100%"; } catch(Exception ex){item.Status="خطا: "+ex.Message;} } StatusText.Text="انتقال صف به پایان رسید."; }
+  try { foreach(var item in items) { item.Status="در حال انتقال"; try { await Task.Run(()=>CopyEngine.Copy(item.Source,destination!,p=>Dispatcher.Invoke(()=>{
+ item.ProgressText=$"{p.Percent}%";
+ item.SpeedText=p.SpeedText;
+ item.RemainingText=p.RemainingText;
+ item.DetailText=p.CurrentFile;
+}))); item.Status="کامل شد";item.ProgressText="100%";item.RemainingText="پایان"; } catch(Exception ex){item.Status="خطا: "+ex.Message;} } StatusText.Text="انتقال صف به پایان رسید."; }
   finally { running=false; }
  }
 }
 public sealed class QueueItem : INotifyPropertyChanged
 {
  public string Source{get;} public string Name=>Path.GetFileName(Source.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar));
- private string status="در انتظار", progressText="0%";
- public string Status{get=>status;set{status=value;Changed();}} public string ProgressText{get=>progressText;set{progressText=value;Changed();}}
+ private string status="در انتظار", progressText="0%", speedText="—", remainingText="—", detailText="";
+ public string Status{get=>status;set{status=value;Changed();}}
+ public string ProgressText{get=>progressText;set{progressText=value;Changed();}}
+ public string SpeedText{get=>speedText;set{speedText=value;Changed();}}
+ public string RemainingText{get=>remainingText;set{remainingText=value;Changed();}}
+ public string DetailText{get=>detailText;set{detailText=value;Changed();}}
  public QueueItem(string source)=>Source=source; public event PropertyChangedEventHandler? PropertyChanged;
  private void Changed([CallerMemberName]string? name=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(name));
 }
