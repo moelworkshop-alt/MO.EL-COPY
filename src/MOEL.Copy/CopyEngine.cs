@@ -74,7 +74,7 @@ public static class CopyEngine
             {
                 var overall = completedBefore + transferred;
                 var now = clock.Elapsed;
-                if (now - lastReport >= TimeSpan.FromMilliseconds(120) || overall >= total)
+                if (now - lastReport >= TimeSpan.FromMilliseconds(250) || overall >= total)
                 {
                     var elapsed = Math.Max(0.001, (now - lastReport).TotalSeconds);
                     var speed = Math.Max(0, overall - lastBytes) / elapsed;
@@ -85,7 +85,12 @@ public static class CopyEngine
                 return CopyProgressResult.Continue;
             };
 
-            if (!CopyFileEx(file.Source, file.Target, callback, IntPtr.Zero, IntPtr.Zero, 0))
+            // Large files use Windows unbuffered-copy mode as a measured experiment.
+            // Microsoft documents COPY_FILE_NO_BUFFERING (0x1000) as recommended for very large files;
+            // it bypasses the system file cache and may be faster or slower depending on the storage path.
+            // Keep normal buffered mode for smaller files.
+            uint copyFlags = fileSize >= 1024L * 1024 * 1024 ? 0x00001000u : 0u;
+            if (!CopyFileEx(file.Source, file.Target, callback, IntPtr.Zero, IntPtr.Zero, copyFlags))
                 throw new IOException($"کپی فایل «{Path.GetFileName(file.Source)}» ناموفق بود. کد خطا: {Marshal.GetLastWin32Error()}");
 
             completedBefore += fileSize;
