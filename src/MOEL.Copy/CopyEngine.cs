@@ -103,12 +103,30 @@ public static class CopyEngine
                 return CopyProgressResult.Continue;
             };
 
-            // Use Windows' normal buffered path by default; unbuffered I/O was
-            // not faster in the user's reported test and is not universally faster.
-            if (!CopyFileEx(file.Source, file.Target, callback, IntPtr.Zero, IntPtr.Zero, 0))
+            // Stage each file under a unique temporary name. The final rename is
+            // atomic on the destination volume, so cancellation never leaves a
+            // truncated file with the real destination name.
+            if (File.Exists(file.Target))
+                throw new IOException($"فایل مقصد از قبل وجود دارد: {file.Target}");
+
+            var temporaryTarget = file.Target + ".moelcopy-" + Guid.NewGuid().ToString("N") + ".partial";
+            try
             {
-                if (control.IsCanceled) throw new OperationCanceledException("انتقال توسط کاربر لغو شد.");
-                throw new IOException($"کپی فایل «{Path.GetFileName(file.Source)}» ناموفق بود. کد خطا: {Marshal.GetLastWin32Error()}");
+                // Use Windows' normal buffered path; unbuffered I/O was not faster
+                // in the reported benchmark and is not universally faster.
+                if (!CopyFileEx(file.Source, temporaryTarget, callback, IntPtr.Zero, IntPtr.Zero, 0))
+                {
+                    if (control.IsCanceled) throw new OperationCanceledException("انتقال توسط کاربر لغو شد.");
+                    throw new IOException($"کپی فایل «{Path.GetFileName(file.Source)}» ناموفق بود. کد خطا: {Marshal.GetLastWin32Error()}");
+                }
+
+                // File.Move without overwrite protects files created by another process.
+                File.Move(temporaryTarget, file.Target);
+            }
+            finally
+            {
+                try { if (File.Exists(temporaryTarget)) File.Delete(temporaryTarget); }
+                catch { /* Best-effort cleanup; never hide the original copy error. */ }
             }
 
             completedBefore += fileSize;
