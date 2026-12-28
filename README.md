@@ -21,11 +21,9 @@ Requires the .NET 10 SDK on Windows:
     dotnet publish src/MOEL.Copy/MOEL.Copy.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 
 ## Explorer integration
-Extract the published package, then run PowerShell from the extracted folder:
+Extract the published package, then run `scripts\\Install-ContextMenu.ps1` with PowerShell. The script detects `MO.EL COPY.exe` beside the package (or asks you to locate it), copies the app to `%LOCALAPPDATA%\\Programs\\MO.EL COPY`, and registers Explorer commands against that stable path. This means you can move or delete the downloaded ZIP and extracted folder after installation. No separate Setup.exe or administrator rights are required.
 
-    powershell -ExecutionPolicy Bypass -File .\scripts\Install-ContextMenu.ps1
-
-This installs per-user entries without administrator rights:
+This installs per-user entries:
 - **افزودن به صف MO.EL COPY** for selected files/folders.
 - **Paste here with MO.EL COPY** on a folder or its background. First select files in Explorer and press Ctrl+C, then right-click the destination and choose this entry.
 
