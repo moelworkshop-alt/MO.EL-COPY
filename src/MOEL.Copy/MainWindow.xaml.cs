@@ -36,12 +36,12 @@ public partial class MainWindow : Window
   if(running)return; if(items.Count==0){StatusText.Text="ابتدا فایل یا پوشه اضافه کنید.";return;}
   if(string.IsNullOrWhiteSpace(destination)){ChooseDestination_Click(sender,e);if(string.IsNullOrWhiteSpace(destination))return;}
   running=true;
-  try { foreach(var item in items) { item.Status="در حال انتقال"; try { await Task.Run(()=>CopyEngine.Copy(item.Source,destination!,p=>Dispatcher.Invoke(()=>{
+  try { foreach(var item in items) { item.Status="در حال انتقال"; try { await Task.Run(()=>CopyEngine.Copy(item.Source,destination!,p=>Dispatcher.BeginInvoke(new Action(()=>{
  item.ProgressText=$"{p.Percent}%";
  item.SpeedText=p.SpeedText;
  item.RemainingText=p.RemainingText;
  item.DetailText=p.CurrentFile;
-}))); item.Status="کامل شد";item.ProgressText="100%";item.RemainingText="پایان"; } catch(Exception ex){item.Status="خطا: "+ex.Message;} } StatusText.Text="انتقال صف به پایان رسید."; }
+}), System.Windows.Threading.DispatcherPriority.Background))); item.Status="کامل شد";item.ProgressText="100%";item.RemainingText="پایان"; } catch(Exception ex){item.Status="خطا: "+ex.Message;} } StatusText.Text="انتقال صف به پایان رسید."; }
   finally { running=false; }
  }
 }
