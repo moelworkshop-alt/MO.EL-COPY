@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace MOEL.Copy;
 
@@ -19,6 +20,22 @@ public sealed record CopyProgress(long BytesTransferred, long TotalBytes, string
         : $"{value.Minutes:00}:{value.Seconds:00}";
 }
 
+public sealed class CopyControl
+{
+    private readonly ManualResetEventSlim resumeEvent = new(true);
+    private volatile bool canceled;
+    public bool IsCanceled => canceled;
+    public bool IsPaused => !resumeEvent.IsSet;
+    public void Pause() { if (!canceled) resumeEvent.Reset(); }
+    public void Resume() => resumeEvent.Set();
+    public void Cancel() { canceled = true; resumeEvent.Set(); }
+    internal bool WaitIfPaused()
+    {
+        resumeEvent.Wait();
+        return !canceled;
+    }
+}
+
 public static class CopyEngine
 {
     private delegate CopyProgressResult CopyProgressRoutine(
@@ -34,12 +51,12 @@ public static class CopyEngine
         string existingFileName, string newFileName, CopyProgressRoutine? progressRoutine,
         IntPtr data, IntPtr cancel, uint flags);
 
-    public static void Copy(string source, string destination, Action<CopyProgress> progress)
+    public static void Copy(string source, string destination, Action<CopyProgress> progress, CopyControl control)
     {
         if (File.Exists(source))
         {
             Directory.CreateDirectory(destination);
-            CopyFiles([(source, Path.Combine(destination, Path.GetFileName(source)))], progress);
+            CopyFiles([(source, Path.Combine(destination, Path.GetFileName(source)))], progress, control);
             return;
         }
 
@@ -54,11 +71,11 @@ public static class CopyEngine
             Directory.CreateDirectory(Path.Combine(targetRoot, Path.GetRelativePath(source, dir)));
 
         var pairs = files.Select(path => (Source: path, Target: Path.Combine(targetRoot, Path.GetRelativePath(source, path)))).ToArray();
-        CopyFiles(pairs, progress, totalBytes);
+        CopyFiles(pairs, progress, control, totalBytes);
         if (files.Length == 0) progress(new CopyProgress(0, 0, rootName, 0));
     }
 
-    private static void CopyFiles((string Source, string Target)[] files, Action<CopyProgress> progress, long? knownTotal = null)
+    private static void CopyFiles((string Source, string Target)[] files, Action<CopyProgress> progress, CopyControl control, long? knownTotal = null)
     {
         var total = knownTotal ?? files.Sum(x => new FileInfo(x.Source).Length);
         long completedBefore = 0;
@@ -72,6 +89,7 @@ public static class CopyEngine
             var fileSize = new FileInfo(file.Source).Length;
             CopyProgressRoutine callback = (size, transferred, streamSize, streamTransferred, streamNumber, reason, sourceHandle, destinationHandle, data) =>
             {
+                if (!control.WaitIfPaused()) return CopyProgressResult.Cancel;
                 var overall = completedBefore + transferred;
                 var now = clock.Elapsed;
                 if (now - lastReport >= TimeSpan.FromMilliseconds(250) || overall >= total)
@@ -85,13 +103,13 @@ public static class CopyEngine
                 return CopyProgressResult.Continue;
             };
 
-            // Large files use Windows unbuffered-copy mode as a measured experiment.
-            // Microsoft documents COPY_FILE_NO_BUFFERING (0x1000) as recommended for very large files;
-            // it bypasses the system file cache and may be faster or slower depending on the storage path.
-            // Keep normal buffered mode for smaller files.
-            uint copyFlags = fileSize >= 1024L * 1024 * 1024 ? 0x00001000u : 0u;
-            if (!CopyFileEx(file.Source, file.Target, callback, IntPtr.Zero, IntPtr.Zero, copyFlags))
+            // Use Windows' normal buffered path by default; unbuffered I/O was
+            // not faster in the user's reported test and is not universally faster.
+            if (!CopyFileEx(file.Source, file.Target, callback, IntPtr.Zero, IntPtr.Zero, 0))
+            {
+                if (control.IsCanceled) throw new OperationCanceledException("انتقال توسط کاربر لغو شد.");
                 throw new IOException($"کپی فایل «{Path.GetFileName(file.Source)}» ناموفق بود. کد خطا: {Marshal.GetLastWin32Error()}");
+            }
 
             completedBefore += fileSize;
             progress(new CopyProgress(completedBefore, total, Path.GetFileName(file.Source), clock.Elapsed.TotalSeconds > 0 ? completedBefore / clock.Elapsed.TotalSeconds : 0));
