@@ -23,7 +23,7 @@ public partial class MainWindow : Window
  }
  private void AddFiles_Click(object sender,RoutedEventArgs e)
  {
-  var d = new OpenFileDialog { Multiselect=true, Title="انتخاب فایل‌ها" }; if (d.ShowDialog()==true) foreach(var f in d.FileNames) AddPath(f);
+  var d = new Microsoft.Win32.OpenFileDialog { Multiselect=true, Title="انتخاب فایل‌ها" }; if (d.ShowDialog()==true) foreach(var f in d.FileNames) AddPath(f);
  }
  private void ChooseDestination_Click(object sender,RoutedEventArgs e)
  {
