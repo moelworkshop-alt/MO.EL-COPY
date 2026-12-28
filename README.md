@@ -1,12 +1,14 @@
 # MO.EL COPY
 
-Windows 10/11 file-transfer utility. Current milestone: **0.3.0 foundation**.
+Windows 10/11 file-transfer utility. Current milestone: **0.6.0**.
 
 ## Included
-- WPF desktop queue with source selection, destination selection and per-item status.
-- File and folder copy engine (existing destination files are overwritten).
-- Per-user Explorer context-menu installer for files and folders.
-- Windows GitHub Actions workflow that builds and publishes a self-contained x64 package.
+- WPF transfer queue for files and folders.
+- Per-item byte progress, current file, transfer rate and estimated remaining time.
+- Pause, resume and cancel controls for the active transfer.
+- Uses the standard buffered Windows copy path by default; unbuffered copying was removed after it failed to improve the reported test result.
+- Per-user Explorer context-menu entry for launching MO.EL COPY with selected files/folders.
+- Self-contained Windows x64 package built by GitHub Actions.
 
 ## Build
 Requires the .NET 10 SDK on Windows:
@@ -22,7 +24,9 @@ Extract the published package, then run PowerShell from the extracted folder:
 
 The menu entry is per-user and appears in Windows 11's **Show more options** classic menu. Run Uninstall-ContextMenu.ps1 to remove it.
 
-## Limitations
-- This version does not take over global Ctrl+C/Ctrl+V; Windows does not provide a safe simple app-level mechanism to replace those shortcuts system-wide.
-- Folder progress is file-based, not byte-accurate; pause/resume, move/delete-after-copy, checksum verification and collision dialogs are not implemented yet.
-- Explorer integration and installer must be validated on a real Windows 11 machine. A successful CI build is not the same as an end-to-end Windows test.
+## Important limitations
+- This is not a replacement for Windows Explorer's native Ctrl+C/Ctrl+V or its complete copy dialog.
+- The Explorer entry launches MO.EL COPY; it does not replace the Windows shell copy engine.
+- Full shell integration requires a separate Windows Shell extension / IFileOperation integration and needs testing on real Windows versions.
+- Pause/resume is cooperative at Windows CopyFileEx progress callbacks; cancel requests cancellation at the next callback.
+- A successful CI build does not prove real-device performance. Throughput must be benchmarked against Explorer using the same source, destination, file and storage conditions.
