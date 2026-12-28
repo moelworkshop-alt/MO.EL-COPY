@@ -37,6 +37,35 @@ public partial class MainWindow : Window
             foreach (var file in dialog.FileNames) AddPath(file);
     }
 
+    private void AddFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "پوشه‌ای را برای افزودن به صف انتخاب کنید",
+            UseDescriptionForTitle = true,
+            ShowNewFolderButton = false
+        };
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            AddPath(dialog.SelectedPath);
+    }
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+            foreach (var path in paths) AddPath(path);
+        StatusText.Text = "موارد انتخاب‌شده به صف اضافه شدند.";
+        e.Handled = true;
+    }
+
     private void ChooseDestination_Click(object sender, RoutedEventArgs e)
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
